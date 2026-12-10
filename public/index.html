@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>terminiCT</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    >
+
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+      }
+    </style>
+  </head>
+
+  <body>
+
+    <main class="container text-center mt-5">
+
+      <h1 class="mb-3">Bem-vindo ao terminiCT</h1>
+
+      <h3 id="usuario" class="fs-6 text-secondary mb-4"></h3>
+
+      <div class="d-flex flex-column align-items-center gap-3">
+
+        <button
+          id="botaoCadastros"
+          class="btn btn-primary"
+          onclick="window.location.href = 'samuel_cadastro.html'"
+        >
+          Cadastros
+        </button>
+
+        <button
+          class="btn btn-primary"
+          onclick="window.location.href = 'caio_maquina.html'"
+        >
+          Máquinas
+        </button>
+
+        <button
+          class="btn btn-primary"
+          onclick="window.location.href = 'jorge_salas.html'"
+        >
+          Salas
+        </button>
+
+        <button
+          class="btn btn-danger mt-3"
+          onclick="fazerLogout()"
+        >
+          Sair
+        </button>
+
+      </div>
+
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+      async function carregarUsuario() {
+        try {
+          const resposta = await fetch("/auth/me");
+
+          if (!resposta.ok) {
+            window.location.href = "/teste-login.html";
+            return;
+          }
+
+          const dados = await resposta.json();
+
+          document.getElementById("usuario").textContent =
+            "Usuário: " + dados.usuario.nome +
+            " | Tipo: " + dados.usuario.tipo;
+
+          if (dados.usuario.tipo !== "admin") {
+            document.getElementById("botaoCadastros").style.display = "none";
+          }
+
+        } catch (erro) {
+          console.error("Erro ao carregar usuário:", erro);
+          window.location.href = "/teste-login.html";
+        }
+      }
+
+      async function fazerLogout() {
+        try {
+          const resposta = await fetch("/auth/logout", {
+            method: "POST"
+          });
+
+          if (resposta.ok) {
+            window.location.href = "/teste-login.html";
+          } else {
+            alert("Não foi possível sair da conta.");
+          }
+
+        } catch (erro) {
+          alert("Erro ao conectar com o servidor.");
+        }
+      }
+
+      carregarUsuario();
+    </script>
+
+  </body>
+</html>

@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Centro de Manutenções de Laboratórios</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    >
+  </head>
+
+  <body>
+    <main class="container mt-5">
+      <h1 class="mb-3">CRUD de Salas</h1>
+      <hr />
+
+      <div id="areaFormulario" class="mb-4">
+        <h2 id="tituloFormulario" class="h4 mb-3">
+          Cadastrar Nova Sala
+        </h2>
+
+        <form id="formSala">
+          <input type="hidden" id="salaId" />
+
+          <div class="mb-3">
+            <label for="nome" class="form-label">Nome da Sala:</label>
+
+            <input
+              type="text"
+              id="nome"
+              class="form-control"
+              placeholder="Ex: Lab 01"
+              required
+            />
+          </div>
+
+          <button type="submit" id="btnSalvar" class="btn btn-primary">
+            Salvar Sala
+          </button>
+
+          <button
+            type="button"
+            id="btnCancelar"
+            class="btn btn-secondary"
+            onclick="limparFormulario()"
+            style="display: none"
+          >
+            Cancelar Edição
+          </button>
+        </form>
+
+        <hr class="mt-4" />
+      </div>
+
+      <h2 class="h4 mb-3">Lista de Salas</h2>
+
+      <div class="table-responsive">
+        <table class="table table-bordered table-striped table-hover">
+          <thead class="table-dark">
+            <tr>
+              <th>ID</th>
+              <th>Laboratório</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+
+          <tbody id="tabelaCorpo"></tbody>
+        </table>
+      </div>
+
+      <a href="/index.html" class="btn btn-outline-secondary mt-3">
+        Voltar para a página inicial
+      </a>
+    </main>
+
+    <script>
+      const apiUrl = "/salas";
+      let usuarioAdmin = false;
+
+      async function carregarUsuario() {
+        try {
+          const resposta = await fetch("/auth/me");
+
+          if (!resposta.ok) {
+            window.location.href = "/teste-login.html";
+            return false;
+          }
+
+          const dados = await resposta.json();
+          usuarioAdmin = dados.usuario.tipo === "admin";
+
+          if (!usuarioAdmin) {
+            document.getElementById("areaFormulario").style.display = "none";
+          }
+
+          return true;
+
+        } catch (erro) {
+          console.error("Erro ao verificar usuário:", erro);
+          window.location.href = "/teste-login.html";
+          return false;
+        }
+      }
+
+      async function carregarSalas() {
+        try {
+          const resposta = await fetch(apiUrl);
+
+          if (!resposta.ok) {
+            throw new Error("Não foi possível carregar as salas.");
+          }
+
+          const salas = await resposta.json();
+          const tabelaCorpo = document.getElementById("tabelaCorpo");
+
+          tabelaCorpo.innerHTML = "";
+
+          salas.forEach((sala) => {
+            const linha = document.createElement("tr");
+
+            const celulaId = document.createElement("td");
+            celulaId.textContent = sala.id;
+
+            const celulaNome = document.createElement("td");
+            celulaNome.textContent = sala.nome;
+
+            const celulaAcoes = document.createElement("td");
+
+            if (usuarioAdmin) {
+              const botaoEditar = document.createElement("button");
+              botaoEditar.type = "button";
+              botaoEditar.textContent = "Editar";
+              botaoEditar.className = "btn btn-primary btn-sm me-2";
+
+              botaoEditar.addEventListener("click", () => {
+                prepararEdicao(sala);
+              });
+
+              const botaoExcluir = document.createElement("button");
+              botaoExcluir.type = "button";
+              botaoExcluir.textContent = "Excluir";
+              botaoExcluir.className = "btn btn-danger btn-sm";
+
+              botaoExcluir.addEventListener("click", () => {
+                deletarSala(sala.id);
+              });
+
+              celulaAcoes.append(botaoEditar, botaoExcluir);
+            } else {
+              celulaAcoes.textContent = "Sem ações disponíveis";
+            }
+
+            linha.append(celulaId, celulaNome, celulaAcoes);
+            tabelaCorpo.appendChild(linha);
+          });
+
+        } catch (erro) {
+          console.error("Erro ao carregar salas:", erro);
+          document.getElementById("tabelaCorpo").textContent =
+            "Não foi possível carregar as salas.";
+        }
+      }
+
+      function prepararEdicao(sala) {
+        document.getElementById("salaId").value = sala.id;
+        document.getElementById("nome").value = sala.nome;
+
+        document.getElementById("tituloFormulario").textContent =
+          "Editar Sala";
+
+        document.getElementById("btnSalvar").textContent =
+          "Atualizar Sala";
+
+        document.getElementById("btnCancelar").style.display = "inline-block";
+      }
+
+      function limparFormulario() {
+        document.getElementById("salaId").value = "";
+        document.getElementById("formSala").reset();
+
+        document.getElementById("tituloFormulario").textContent =
+          "Cadastrar Nova Sala";
+
+        document.getElementById("btnSalvar").textContent =
+          "Salvar Sala";
+
+        document.getElementById("btnCancelar").style.display = "none";
+      }
+
+      document
+        .getElementById("formSala")
+        .addEventListener("submit", async (evento) => {
+          evento.preventDefault();
+
+          if (!usuarioAdmin) {
+            return;
+          }
+
+          const id = document.getElementById("salaId").value;
+          const nome = document.getElementById("nome").value.trim();
+          const botao = document.getElementById("btnSalvar");
+
+          if (!nome) {
+            alert("Informe o nome da sala.");
+            return;
+          }
+
+          botao.disabled = true;
+
+          try {
+            const resposta = await fetch(
+              id ? `${apiUrl}/${id}` : apiUrl,
+              {
+                method: id ? "PUT" : "POST",
+                headers: {
+                  "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ nome })
+              }
+            );
+
+            const dados = await resposta.json();
+
+            if (!resposta.ok) {
+              alert(dados.erro || "Não foi possível salvar a sala.");
+              return;
+            }
+
+            limparFormulario();
+            await carregarSalas();
+
+          } catch (erro) {
+            console.error("Erro ao salvar sala:", erro);
+            alert("Erro ao conectar com o servidor.");
+
+          } finally {
+            botao.disabled = false;
+          }
+        });
+
+      async function deletarSala(id) {
+        if (!usuarioAdmin) {
+          return;
+        }
+
+        if (!confirm("Tem certeza que deseja excluir esta sala?")) {
+          return;
+        }
+
+        try {
+          const resposta = await fetch(`${apiUrl}/${id}`, {
+            method: "DELETE"
+          });
+
+          const dados = await resposta.json();
+
+          if (!resposta.ok) {
+            alert(dados.erro || "Não foi possível excluir a sala.");
+            return;
+          }
+
+          await carregarSalas();
+
+        } catch (erro) {
+          console.error("Erro ao excluir sala:", erro);
+          alert("Erro ao conectar com o servidor.");
+        }
+      }
+
+      async function iniciarPagina() {
+        const autenticado = await carregarUsuario();
+
+        if (!autenticado) {
+          return;
+        }
+
+        await carregarSalas();
+      }
+
+      iniciarPagina();
+    </script>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>
